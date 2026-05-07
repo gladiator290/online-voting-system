@@ -1,3 +1,5 @@
+<?php ob_start(); ?>
+
 <?php include("../includes/header.php"); ?>
 <?php include("auth.php"); ?>
 
@@ -7,7 +9,7 @@ include("../config/db.php");
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-//   PUBLISH RESULTS
+// 🔥 PUBLISH RESULTS
 if (isset($_POST['publish'])) {
 
     $conn->query("
@@ -17,10 +19,10 @@ if (isset($_POST['publish'])) {
     ");
 }
 
-//   RESET ELECTION
+// 🔥 RESET ELECTION
 if (isset($_POST['reset'])) {
 
-    //   SAVE CURRENT RESULTS
+    // 🔥 SAVE CURRENT RESULTS
     $historyQuery = "
         SELECT c.name, c.party, COUNT(v.id) as votes
         FROM candidates c
@@ -49,7 +51,7 @@ if (isset($_POST['reset'])) {
         $temp[] = $row;
     }
 
-    //   INSERT HISTORY
+    // 🔥 INSERT HISTORY
     foreach($temp as $row) {
 
         $isWinner = (
@@ -73,23 +75,24 @@ if (isset($_POST['reset'])) {
         }
     }
 
-    //   HIDE RESULTS
+    // 🔥 HIDE RESULTS
     $conn->query("
         UPDATE settings
         SET result_published=0
         WHERE id=1
     ");
 
-    //   DELETE VOTES
+    // 🔥 DELETE VOTES
     $conn->query("DELETE FROM votes");
 
-    //   RESET USERS
+    // 🔥 RESET USERS VOTING STATUS
     $conn->query("
         UPDATE users
-        SET has_voted=0
+        SET has_voted = 0
+        WHERE role != 'admin'
     ");
 
-    //   MOVE CANDIDATES TO PAST ELECTION
+    // 🔥 MOVE CURRENT CANDIDATES TO PAST ELECTION
     $conn->query("
         UPDATE candidates
         SET election_over=1
@@ -100,12 +103,12 @@ if (isset($_POST['reset'])) {
     exit();
 }
 
-//   SETTINGS
+// 🔥 SETTINGS
 $setting = $conn->query("
     SELECT * FROM settings WHERE id=1
 ")->fetch_assoc();
 
-//   RESULT QUERY
+// 🔥 RESULT QUERY
 $sql = "
     SELECT 
         c.id,
@@ -129,14 +132,14 @@ $sql = "
 
 $result = $conn->query($sql);
 
-//   TOTAL VOTES
+// 🔥 TOTAL VOTES
 $totalVotesResult = $conn->query("
     SELECT COUNT(*) as total FROM votes
 ");
 
 $totalVotes = $totalVotesResult->fetch_assoc()['total'];
 
-//   WINNER
+// 🔥 WINNER
 $winner = null;
 
 if ($totalVotes > 0) {
@@ -144,7 +147,7 @@ if ($totalVotes > 0) {
     $winner = $conn->query($sql . " LIMIT 1")->fetch_assoc();
 }
 
-//   CHART DATA
+// 🔥 CHART DATA
 $names = [];
 $votes = [];
 
@@ -159,7 +162,7 @@ while($row = $result2->fetch_assoc()) {
 
 <div class="container py-5">
 
-    <!--   TITLE -->
+    <!-- 🔥 TITLE -->
     <div class="text-center mb-5">
 
         <h1 class="fw-bold display-5">
@@ -172,7 +175,7 @@ while($row = $result2->fetch_assoc()) {
 
     </div>
 
-    <!--   ALERT -->
+    <!-- 🔥 ALERT -->
     <?php if (isset($_GET['reset'])) { ?>
 
         <div class="alert alert-success text-center shadow">
@@ -183,7 +186,7 @@ while($row = $result2->fetch_assoc()) {
 
     <?php } ?>
 
-    <!--   BUTTONS -->
+    <!-- 🔥 BUTTONS -->
     <div class="text-center mb-4">
 
         <?php if ($setting['result_published'] == 0) { ?>
@@ -209,7 +212,7 @@ while($row = $result2->fetch_assoc()) {
 
         <?php } ?>
 
-        <!--   RESET -->
+        <!-- 🔥 RESET -->
         <form method="POST" style="display:inline;">
 
             <button 
@@ -223,7 +226,7 @@ while($row = $result2->fetch_assoc()) {
 
     </div>
 
-    <!--   WINNER -->
+    <!-- 🔥 WINNER -->
     <?php if ($totalVotes > 0 && $winner) { ?>
 
         <div class="winner-card shadow-lg mb-5 text-center">
@@ -262,7 +265,7 @@ while($row = $result2->fetch_assoc()) {
 
     <?php } ?>
 
-    <!--   RESULT TABLE -->
+    <!-- 🔥 RESULT TABLE -->
     <div class="card shadow-lg border-0 p-4 mb-5">
 
         <div class="table-responsive">
@@ -340,145 +343,8 @@ while($row = $result2->fetch_assoc()) {
 
     </div>
 
-    <!--   CHART -->
-    <div class="card shadow-lg border-0 p-4">
-
-        <h4 class="text-center mb-4">
-
-            📈 Vote Analytics
-
-        </h4>
-
-        <canvas id="voteChart"></canvas>
-
-    </div>
-
 </div>
 
-<!--   CHART -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-
-const ctx = document.getElementById('voteChart').getContext('2d');
-
-new Chart(ctx, {
-
-    type: 'bar',
-
-    data: {
-
-        labels: <?php echo json_encode($names); ?>,
-
-        datasets: [{
-
-            label: 'Votes',
-
-            data: <?php echo json_encode($votes); ?>,
-
-            backgroundColor: [
-                '#0d6efd',
-                '#198754',
-                '#ffc107',
-                '#dc3545',
-                '#6f42c1'
-            ],
-
-            borderRadius: 10
-        }]
-    },
-
-    options: {
-
-        responsive: true,
-
-        plugins: {
-
-            legend: {
-                display: false
-            }
-        },
-
-        scales: {
-
-            y: {
-                beginAtZero: true
-            }
-        }
-    }
-});
-
-</script>
-
-<!--   CSS -->
-<style>
-
-body {
-    background: #f4f7fb;
-}
-
-/*   WINNER CARD */
-.winner-card {
-
-    background: linear-gradient(135deg, #fff7d6, #ffffff);
-    border-radius: 25px;
-    padding: 50px;
-    position: relative;
-    overflow: hidden;
-}
-
-.winner-card::before {
-
-    content: "";
-
-    position: absolute;
-
-    width: 250px;
-    height: 250px;
-
-    background: rgba(255,215,0,0.2);
-
-    border-radius: 50%;
-
-    top: -80px;
-    right: -80px;
-}
-
-.winner-title {
-
-    color: #d4a017;
-    font-weight: bold;
-}
-
-.winner-name {
-
-    color: #222;
-    text-shadow: 0 0 15px rgba(255,215,0,0.4);
-}
-
-/*   CARDS */
-.card {
-
-    border-radius: 20px;
-}
-
-/*   BUTTONS */
-.btn {
-
-    transition: 0.3s;
-}
-
-.btn:hover {
-
-    transform: translateY(-2px);
-}
-
-/*   TABLE */
-table tbody tr:hover {
-
-    background: #f8f9fa;
-}
-
-</style>
-
 <?php include("../includes/footer.php"); ?>
+
+<?php ob_end_flush(); ?>
